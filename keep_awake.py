@@ -28,8 +28,23 @@ VERBLIJF_MS = 20_000    # websocket even open houden, anders telt het bezoek mog
 WEK_SECONDEN = 150      # zo lang wachten tot een gewekte app draait
 
 
+def paginatekst(pagina) -> str:
+    """
+    Alle zichtbare tekst, uit elk frame. Nodig omdat het slaapscherm in het
+    buitenste document staat, terwijl de draaiende app juist in een genest
+    iframe zit — één frame bekijken geeft dus het verkeerde antwoord.
+    """
+    stukken = []
+    for frame in pagina.frames:
+        try:
+            stukken.append(frame.inner_text("body") or "")
+        except Exception:
+            continue  # frame net weggevallen of niet leesbaar
+    return "\n".join(stukken).lower()
+
+
 def slaapt(pagina) -> bool:
-    tekst = (pagina.inner_text("body") or "").lower()
+    tekst = paginatekst(pagina)
     return any(marker in tekst for marker in SLAAP_MARKERS)
 
 
@@ -66,7 +81,7 @@ def main() -> int:
                     break
 
         pagina.wait_for_timeout(VERBLIJF_MS)
-        herkend = "vastgoed parels" in (pagina.inner_text("body") or "").lower()
+        herkend = "vastgoed parels" in paginatekst(pagina)
         print(f"Bezoek afgerond: {status} · app herkend: {'ja' if herkend else 'nee'}")
         browser.close()
         return 1 if status == "wekken mislukt" else 0
