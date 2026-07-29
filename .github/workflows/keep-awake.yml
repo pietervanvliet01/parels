@@ -1,0 +1,36 @@
+name: App wakker houden
+
+# Streamlit Community Cloud laat een app na 12 uur zonder bezoek slapen.
+# Elke 8 uur langsgaan houdt hem dus altijd wakker, met marge.
+#
+# Deze workflow staat bewust in deze openbare launcher-repo: GitHub rekent
+# voor openbare repo's geen Actions-minuten, dus dit kost niets en raakt de
+# minuten van de privé-repo met de scanner niet.
+on:
+  schedule:
+    - cron: "0 */8 * * *"
+  workflow_dispatch:
+
+# Nooit twee bezoeken tegelijk
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
+
+jobs:
+  bezoek:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Browser installeren
+        run: |
+          pip install --quiet playwright
+          playwright install --with-deps chromium
+
+      - name: App bezoeken (en wekken als hij slaapt)
+        run: python keep_awake.py
